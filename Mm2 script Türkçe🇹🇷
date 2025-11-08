@@ -1,0 +1,370 @@
+-- ORION UI - AUTO SHERIFF SABİT BUTON
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "OrionMM2_FixedAuto"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.new(0, 320, 0, 460)
+Main.Position = UDim2.new(0.5, -160, 0.5, -230)
+Main.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+Main.BorderSizePixel = 0
+Main.ClipsDescendants = true
+Main.Active = true
+Main.ZIndex = 999
+Main.Parent = ScreenGui
+
+-- Neon Glow
+local Glow = Instance.new("ImageLabel")
+Glow.Size = UDim2.new(1, 20, 1, 20)
+Glow.Position = UDim2.new(0, -10, 0, -10)
+Glow.BackgroundTransparency = 1
+Glow.Image = "rbxassetid://4996891970"
+Glow.ImageColor3 = Color3.fromRGB(0, 170, 255)
+Glow.ImageTransparency = 0.7
+Glow.ZIndex = 0
+Glow.Parent = Main
+
+-- Gradient
+local Gradient = Instance.new("UIGradient")
+Gradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 30, 50)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 15, 35))
+}
+Gradient.Rotation = 90
+Gradient.Parent = Main
+
+-- Başlık
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1, 0, 0, 50)
+TitleBar.BackgroundColor3 = Color3.fromRGB(10, 10, 25)
+TitleBar.BorderSizePixel = 0
+TitleBar.ZIndex = 1000
+TitleBar.Parent = Main
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -60, 1, 0)
+Title.Position = UDim2.new(0, 15, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "MM2"
+Title.TextColor3 = Color3.fromRGB(0, 200, 255)
+Title.Font = Enum.Font.GothamBlack
+Title.TextSize = 22
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.ZIndex = 1001
+Title.Parent = TitleBar
+
+-- Kapatma
+local Close = Instance.new("TextButton")
+Close.Size = UDim2.new(0, 35, 0, 35)
+Close.Position = UDim2.new(1, -45, 0, 7)
+Close.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+Close.Text = "×"
+Close.TextColor3 = Color3.new(1,1,1)
+Close.Font = Enum.Font.GothamBold
+Close.TextSize = 20
+Close.ZIndex = 1001
+Close.Parent = TitleBar
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 8)
+CloseCorner.Parent = Close
+
+-- SÜRÜKLEME (MOBİL + PC)
+local dragging = false
+local dragStart = nil
+local startPos = nil
+local dragInput = nil
+
+local function updateDrag(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        Main.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
+    end
+end
+
+Main.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = Main.Position
+        dragInput = input
+
+        local conn
+        conn = input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+                if conn then conn:Disconnect() end
+            end
+        end)
+    end
+end)
+
+Main.InputChanged:Connect(updateDrag)
+UserInputService.InputChanged:Connect(updateDrag)
+
+-- Ripple Efekt
+local function Ripple(btn)
+    local ripple = Instance.new("Frame")
+    ripple.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    ripple.BackgroundTransparency = 0.6
+    ripple.ZIndex = btn.ZIndex + 1
+    ripple.Parent = btn
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(1, 0)
+    corner.Parent = ripple
+
+    local size = math.max(btn.AbsoluteSize.X, btn.AbsoluteSize.Y) * 2
+    ripple.Size = UDim2.new(0, 0, 0, 0)
+    ripple.Position = UDim2.new(0.5, 0, 0.5, 0)
+    ripple.AnchorPoint = Vector2.new(0.5, 0.5)
+
+    TweenService:Create(ripple, TweenInfo.new(0.6, Enum.EasingStyle.Quint), {
+        Size = UDim2.new(0, size, 0, size),
+        BackgroundTransparency = 1
+    }):Play()
+
+    task.delay(0.6, function() ripple:Destroy() end)
+end
+
+-- Buton Oluştur
+local function OrionButton(text, y, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 280, 0, 45)
+    btn.Position = UDim2.new(0.5, -140, 0, y)
+    btn.BackgroundColor3 = Color3.fromRGB(35, 35, 60)
+    btn.Text = text
+    btn.TextColor3 = Color3.new(1,1,1)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 15
+    btn.AutoButtonColor = false
+    btn.ZIndex = 1000
+    btn.Parent = Main
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = btn
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(0, 170, 255)
+    stroke.Thickness = 1.5
+    stroke.Transparency = 0.7
+    stroke.Parent = btn
+
+    btn.MouseEnter:Connect(function()
+        TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(50, 50, 90)}):Play()
+        TweenService:Create(stroke, TweenInfo.new(0.2), {Transparency = 0.3}):Play()
+    end)
+    btn.MouseLeave:Connect(function()
+        TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(35, 35, 60)}):Play()
+        TweenService:Create(stroke, TweenInfo.new(0.2), {Transparency = 0.7}):Play()
+    end)
+
+    btn.MouseButton1Click:Connect(function()
+        Ripple(btn)
+        local sound = Instance.new("Sound")
+        sound.SoundId = "rbxassetid://5148007951"
+        sound.Volume = 0.3
+        sound.Parent = game.SoundService
+        sound:Play()
+        task.delay(1, function() sound:Destroy() end)
+        callback()
+    end)
+
+    btn.TouchTap:Connect(function()
+        Ripple(btn)
+        callback()
+    end)
+
+    return btn
+end
+
+-- AUTO SHERIFF BUTONU - SABİT!
+local AutoBtn = Instance.new("TextButton")
+AutoBtn.Size = UDim2.new(0, 70, 0, 70)
+AutoBtn.Position = UDim2.new(0, 15, 0, 70)  -- SABİT KONUM (sol üst)
+AutoBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+AutoBtn.Text = "AUTO\nSHERIFF"
+AutoBtn.TextColor3 = Color3.new(1,1,1)
+AutoBtn.Font = Enum.Font.GothamBold
+AutoBtn.TextSize = 12
+AutoBtn.ZIndex = 1002
+AutoBtn.Parent = ScreenGui
+
+local AutoCorner = Instance.new("UICorner")
+AutoCorner.CornerRadius = UDim.new(0, 16)
+AutoCorner.Parent = AutoBtn
+
+local AutoStroke = Instance.new("UIStroke")
+AutoStroke.Color = Color3.fromRGB(0, 255, 255)
+AutoStroke.Thickness = 3
+AutoStroke.Transparency = 0.5
+AutoStroke.Parent = AutoBtn
+
+-- AUTOMATIC SHERIFF VURMA (SENİN DEDİĞİN GİBİ)
+local autoShootActive = false
+AutoBtn.MouseButton1Click:Connect(function()
+    autoShootActive = not autoShootActive
+    AutoBtn.BackgroundColor3 = autoShootActive and Color3.fromRGB(255, 50, 50) or Color3.fromRGB(0, 170, 255)
+    AutoBtn.Text = autoShootActive and "ON" or "AUTO\nSHERIFF"
+
+    if autoShootActive then
+        spawn(function()
+            while autoShootActive and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Gun") do
+                local knifeOwner = nil
+                for _, p in pairs(Players:GetPlayers()) do
+                    if p ~= LocalPlayer and p.Character then
+                        if p.Character:FindFirstChild("Knife") or (p.Backpack and p.Backpack:FindFirstChild("Knife")) then
+                            knifeOwner = p
+                            break
+                        end
+                    end
+                end
+
+                if knifeOwner and knifeOwner.Character and knifeOwner.Character:FindFirstChild("HumanoidRootPart") then
+                    local pos = knifeOwner.Character.HumanoidRootPart.Position
+                    local args = {1, pos, "AH2"}
+                    pcall(function()
+                        LocalPlayer.Character.Gun.KnifeLocal.CreateBeam.RemoteFunction:InvokeServer(unpack(args))
+                    end)
+                end
+                task.wait(0.12)
+            end
+        end)
+    end
+end)
+
+-- BUTONLAR (SABİT)
+OrionButton("Fps Artırıcı", 65, function()
+    loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-Universal-Esp-63906"))()
+end)
+
+OrionButton("Esp Roles", 120, function()
+    _G.ESP = not _G.ESP
+    if _G.ESP then
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer and p.Character then
+                local char = p.Character
+                local head = char:FindFirstChild("Head")
+                if head then
+                    local bill = Instance.new("BillboardGui")
+                    bill.Adornee = head
+                    bill.Size = UDim2.new(0, 100, 0, 50)
+                    bill.StudsOffset = Vector3.new(0, 3, 0)
+                    bill.AlwaysOnTop = true
+                    bill.Parent = ScreenGui
+
+                    local txt = Instance.new("TextLabel", bill)
+                    txt.Size = UDim2.new(1,0,1,0)
+                    txt.BackgroundTransparency = 1
+                    txt.TextStrokeTransparency = 0
+                    txt.TextStrokeColor3 = Color3.new(0,0,0)
+                    txt.Font = Enum.Font.GothamBold
+                    txt.TextSize = 16
+
+                    local box = Instance.new("BoxHandleAdornment")
+                    box.Adornee = char
+                    box.Size = char:GetExtentsSize() + Vector3.new(1,1,1)
+                    box.Transparency = 0.6
+                    box.AlwaysOnTop = true
+                    box.Parent = char
+
+                    local function update()
+                        local hasKnife = char:FindFirstChild("Knife") or (p.Backpack and p.Backpack:FindFirstChild("Knife"))
+                        local hasGun = char:FindFirstChild("Gun") or (p.Backpack and p.Backpack:FindFirstChild("Gun"))
+                        if hasKnife then
+                            txt.Text = "KATİL"; txt.TextColor3 = Color3.fromRGB(255,0,0); box.Color3 = Color3.fromRGB(255,0,0)
+                        elseif hasGun then
+                            txt.Text = "SHERIFF"; txt.TextColor3 = Color3.fromRGB(0,170,255); box.Color3 = Color3.fromRGB(0,120,255)
+                        else
+                            txt.Text = "MASUM"; txt.TextColor3 = Color3.fromRGB(0,255,0); box.Color3 = Color3.fromRGB(0,255,0)
+                        end
+                    end
+                    update()
+                    char.ChildAdded:Connect(update); char.ChildRemoved:Connect(update)
+                    p.Backpack.ChildAdded:Connect(update); p.Backpack.ChildRemoved:Connect(update)
+                end
+            end
+        end
+    else
+        for _, v in pairs(ScreenGui:GetChildren()) do if v:IsA("BillboardGui") then v:Destroy() end end
+        for _, p in pairs(Players:GetPlayers()) do
+            if p.Character then
+                for _, b in pairs(p.Character:GetChildren()) do
+                    if b:IsA("BoxHandleAdornment") then b:Destroy() end
+                end
+            end
+        end
+    end
+end)
+
+OrionButton("Basık Erkan/stretched", 175, function()
+    loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-Stretched-Wide-Resolution-56525"))()
+end)
+
+OrionButton("Fake Died", 230, function()
+    loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-Fake-Radgoll-Script-Univers-R15-modified-60477"))()
+end)
+
+OrionButton("Murders Kaçma", 285, function()
+    _G.Escape = not _G.Escape
+    if _G.Escape then
+        spawn(function()
+            local spawnPos = LocalPlayer.RespawnLocation and LocalPlayer.RespawnLocation.Position or Vector3.new(0,50,0)
+            local lastPos, camCF
+            while _G.Escape and LocalPlayer.Character do
+                for _, p in pairs(Players:GetPlayers()) do
+                    if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                        if p.Character:FindFirstChild("Knife") or (p.Backpack and p.Backpack:FindFirstChild("Knife")) then
+                            local dist = (LocalPlayer.Character.HumanoidRootPart.Position - p.Character.HumanoidRootPart.Position).Magnitude
+                            if dist < 28 then
+                                lastPos = LocalPlayer.Character.HumanoidRootPart.Position
+                                camCF = Camera.CFrame
+                                LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(spawnPos + Vector3.new(0,5,0))
+                                task.wait(1.5)
+                                while _G.Escape and p.Character and (LocalPlayer.Character.HumanoidRootPart.Position - p.Character.HumanoidRootPart.Position).Magnitude < 45 do
+                                    task.wait(0.5)
+                                end
+                                if lastPos then
+                                    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(lastPos)
+                                    Camera.CFrame = camCF
+                                end
+                            end
+                        end
+                    end
+                end
+                task.wait(0.3)
+            end
+        end)
+    end
+end)
+
+-- Kapatma
+Close.MouseButton1Click:Connect(function()
+    TweenService:Create(Main, TweenInfo.new(0.4, Enum.EasingStyle.Quint), {
+        Size = UDim2.new(0, 0, 0, 0),
+        Position = UDim2.new(0.5, 0, 0.5, 0)
+    }):Play()
+    task.wait(0.4)
+    ScreenGui:Destroy()
+end)
+
+-- Açılış
+Main.Size = UDim2.new(0, 0, 0, 0)
+Main.Position = UDim2.new(0.5, 0, 0.5, 0)
+TweenService:Create(Main, TweenInfo.new(0.6, Enum.EasingStyle.Back), {
+    Size = UDim2.new(0, 320, 0, 460),
+    Position = UDim2.new(0.5, -160, 0.5, -230)
+}):Play()
